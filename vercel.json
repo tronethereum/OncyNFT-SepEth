@@ -1,8 +1,5 @@
 {
   "buildCommand": "vite build",
   "outputDirectory": "dist",
-  "devCommand": "vite",
-  "env": {
-    "GEMINI_API_KEY": "@gemini_api_key"
-  }
+  "devCommand": "vite"
 }
