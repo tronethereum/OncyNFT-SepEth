@@ -1,32 +1,122 @@
 import React, { useEffect, useState } from "react";
 import { useTheme } from "./ThemeProvider";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sun, Wallet, AlertCircle } from "lucide-react";
 import clsx from "clsx";
 import { useAccount, useConnect, useDisconnect } from "wagmi";
+import { useDirectWallet } from "../hooks/useDirectWallet";
 
 const WalletButton: React.FC = () => {
-  const { address, isConnected } = useAccount();
-  const { connect, connectors } = useConnect();
+  const { address, isConnected, chainId } = useAccount();
+  const { connect, connectors, isPending } = useConnect();
   const { disconnect } = useDisconnect();
+  const directWallet = useDirectWallet();
+  const [isOpen, setIsOpen] = useState(false);
+  const [preferDirect, setPreferDirect] = useState(false);
 
-  if (isConnected && address) {
+  // Sepolia chain ID is 11155111
+  const isWrongNetwork = isConnected && chainId !== 11155111;
+  const directWrongNetwork =
+    directWallet.isConnected && !directWallet.isCorrectNetwork;
+
+  // Determine which wallet state to use
+  const activeAddress = preferDirect ? directWallet.address : address;
+  const activeConnected = preferDirect ? directWallet.isConnected : isConnected;
+  const activeError = preferDirect ? directWallet.error : null;
+
+  const handleConnect = (connectorIndex?: number) => {
+    if (preferDirect || !connectors[0]) {
+      // Use direct wallet connection
+      directWallet.connect();
+    } else {
+      // Use wagmi connector
+      const connector = connectors[connectorIndex || 0];
+      if (connector) {
+        connect({ connector });
+      }
+    }
+    setIsOpen(false);
+  };
+
+  const handleDisconnect = () => {
+    if (preferDirect) {
+      directWallet.disconnect();
+    } else {
+      disconnect();
+    }
+  };
+
+  if (activeConnected && activeAddress) {
     return (
-      <button
-        onClick={() => disconnect()}
-        className="text-xs font-bold uppercase tracking-widest border border-foreground px-5 py-2 hover:opacity-70 transition-opacity hidden sm:block"
-      >
-        {address.slice(0, 6)}...{address.slice(-4)}
-      </button>
+      <div className="flex items-center gap-2">
+        {(isWrongNetwork || directWrongNetwork) && (
+          <div className="text-xs font-medium text-orange-500 hidden sm:flex items-center gap-1">
+            <AlertCircle className="w-3 h-3" />
+            Wrong Network
+          </div>
+        )}
+        <button
+          onClick={handleDisconnect}
+          className="text-xs font-bold uppercase tracking-widest border border-foreground px-5 py-2 hover:bg-foreground hover:text-background transition-colors hidden sm:block"
+        >
+          {activeAddress.slice(0, 6)}...{activeAddress.slice(-4)}
+        </button>
+      </div>
     );
   }
 
+  // Filter out invalid connectors
+  const validConnectors = connectors.filter((c) => c && c.uid);
+
   return (
-    <button
-      onClick={() => connect({ connector: connectors[0] })}
-      className="text-xs font-bold uppercase tracking-widest border border-foreground px-5 py-2 hover:opacity-70 transition-opacity hidden sm:block"
-    >
-      Connect
-    </button>
+    <div className="relative">
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        disabled={isPending || (validConnectors.length === 0 && !preferDirect)}
+        className="text-xs font-bold uppercase tracking-widest border border-foreground px-5 py-2 hover:bg-foreground hover:text-background transition-colors hidden sm:flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        <Wallet className="w-3 h-3" />
+        Connect
+      </button>
+
+      {isOpen && (
+        <div className="absolute right-0 mt-2 bg-background border border-foreground/20 rounded shadow-lg z-50 min-w-[160px]">
+          {/* Direct Connection (More Reliable) */}
+          <button
+            onClick={() => {
+              setPreferDirect(true);
+              handleConnect();
+            }}
+            disabled={isPending}
+            className="w-full px-4 py-3 text-left text-xs font-medium hover:bg-green-500/10 disabled:opacity-50 border-b border-foreground/10 transition-colors flex items-center justify-between"
+          >
+            <span>MetaMask (Direct)</span>
+            <span className="text-green-500 text-xs">✓</span>
+          </button>
+
+          {/* Wagmi Connectors */}
+          {validConnectors.map((connector, index) => (
+            <button
+              key={connector.uid}
+              onClick={() => {
+                setPreferDirect(false);
+                handleConnect(index);
+              }}
+              disabled={isPending}
+              className="w-full px-4 py-3 text-left text-xs font-medium hover:bg-foreground/10 disabled:opacity-50 border-b border-foreground/10 last:border-b-0 transition-colors"
+            >
+              {connector.name}
+            </button>
+          ))}
+
+          {/* Connection Error Display */}
+          {activeError && (
+            <div className="px-3 py-2 text-xs text-red-500 border-t border-foreground/10">
+              ⚠️ {activeError}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   );
 };
 

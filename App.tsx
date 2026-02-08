@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import Header from "./components/Header";
 import Hero from "./components/Hero";
 import NFTCard from "./components/NFTCard";
@@ -10,6 +10,7 @@ import { NFT } from "./types";
 import { WagmiProvider } from "wagmi";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { config } from "./wagmi.config";
+import { validateContractAddress } from "./contracts/config";
 
 // Create a client for React Query
 const queryClient = new QueryClient();
@@ -17,6 +18,20 @@ const queryClient = new QueryClient();
 const AppContent: React.FC = () => {
   const [selectedNft, setSelectedNft] = useState<NFT | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const [showAlert, setShowAlert] = useState(false);
+
+  useEffect(() => {
+    // Validate contract is deployed
+    validateContractAddress();
+
+    // Check for wallet provider
+    if (!window.ethereum && !globalThis.ethereum) {
+      // MetaMask or similar not installed
+      console.warn(
+        "⚠️ Web3 wallet provider not detected. Please install MetaMask.",
+      );
+    }
+  }, []);
 
   // ✅ Hook is now in the right place
   const nfts = useCollection();
@@ -28,6 +43,18 @@ const AppContent: React.FC = () => {
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors duration-200">
       <Header />
+
+      {showAlert && (
+        <div className="fixed top-20 left-4 right-4 z-40 bg-red-500/10 border border-red-500/20 text-red-500 px-4 py-3 rounded">
+          <div className="flex justify-between items-center">
+            <span>
+              ⚠️ Please make sure you have MetaMask or another Web3 wallet
+              installed
+            </span>
+            <button onClick={() => setShowAlert(false)}>✕</button>
+          </div>
+        </div>
+      )}
 
       <main>
         <Hero onExplore={scrollToGrid} />
