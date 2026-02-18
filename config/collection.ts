@@ -1,13 +1,14 @@
-import NFT1 from "../assets/NFT1.avif";
-import NFT2 from "../assets/NFT2.avif";
-import NFT3 from "../assets/NFT3.avif";
-import NFT4 from "../assets/NFT4.avif";
-import NFT5 from "../assets/NFT5.avif";
-import NFT6 from "../assets/NFT6.avif";
-import NFT7 from "../assets/NFT7.avif";
-import NFT8 from "../assets/NFT8.avif";
-
 // Tier configuration matching the smart contract
+// Using new URL() for Vite to properly resolve asset paths during build
+const NFT1 = new URL('../assets/NFT1.avif', import.meta.url).href;
+const NFT2 = new URL('../assets/NFT2.avif', import.meta.url).href;
+const NFT3 = new URL('../assets/NFT3.avif', import.meta.url).href;
+const NFT4 = new URL('../assets/NFT4.avif', import.meta.url).href;
+const NFT5 = new URL('../assets/NFT5.avif', import.meta.url).href;
+const NFT6 = new URL('../assets/NFT6.avif', import.meta.url).href;
+const NFT7 = new URL('../assets/NFT7.avif', import.meta.url).href;
+const NFT8 = new URL('../assets/NFT8.avif', import.meta.url).href;
+
 export const COLLECTION = [
   {
     tokenId: 1,
