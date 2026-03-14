@@ -23,7 +23,7 @@
 
 ### 1. Wallet Connection
 
-- [ ] Open http://localhost:3000
+- [ ] Open http://localhost:3000 givn that 
 - [ ] Click "Connect" button in header
 - [ ] Select MetaMask (or any injected provider)
 - [ ] Approve connection in MetaMask
